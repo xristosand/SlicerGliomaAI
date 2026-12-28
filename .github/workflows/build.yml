@@ -1,0 +1,25 @@
+name: Extension source checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Python syntax
+        run: python3 -m compileall -q GliomaClassifier
+      - name: Verify bundled model resources
+        working-directory: GliomaClassifier
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          cmake = Path("CMakeLists.txt").read_text()
+          resources = cmake.split("set(MODULE_PYTHON_RESOURCES", 1)[1].split(")", 1)[0].split()
+          for name in ("proposed_model_final.h5", "synthstrip.1.pt"):
+              path = Path("Resources/Models") / name
+              assert str(path) in resources, path
+              assert path.stat().st_size > 0, path
+          PY

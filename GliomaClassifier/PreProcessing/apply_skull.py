@@ -5,6 +5,7 @@ import gc
 import time
 import contextlib
 import SimpleITK as sitk
+import importlib
 
 def ensure_synthstrip_installed():
     import slicer
@@ -12,8 +13,24 @@ def ensure_synthstrip_installed():
     try:
         from nipreps.synthstrip.cli import main as synthstrip_main
         return synthstrip_main
-    except ModuleNotFoundError:
+
+    except ModuleNotFoundError as error:
+        if error.name not in (
+            "nipreps",
+            "nipreps.synthstrip",
+            "nipreps.synthstrip.cli",
+        ):
+            raise
+
+        from PreProcessing.apply_classification import ensure_torch_installed
+
+        ensure_torch_installed()
+
         slicer.util.pip_install("nipreps-synthstrip")
+
+        # Refresh Python's import cache after installation.
+        importlib.invalidate_caches()
+
         from nipreps.synthstrip.cli import main as synthstrip_main
         return synthstrip_main
 
@@ -71,6 +88,18 @@ def apply_skull_stripping(input_sitk_image, model_path, verbose=False):
         # Load stripped result and mask so downstream steps can preserve a single background.
         stripped_sitk_image = sitk.ReadImage(stripped_path)
         mask_sitk_image = sitk.ReadImage(mask_path)
+
+        # Restore the input geometry after the temporary NIfTI round trip.
+        # Only correct small numerical differences.
+        for image in (stripped_sitk_image, mask_sitk_image):
+            if not image.IsSameImageGeometryAs(
+                input_sitk_image, 1e-4, 1e-6
+            ):
+                raise RuntimeError(
+                    "SynthStrip output geometry differs from the input image."
+                )
+
+            image.CopyInformation(input_sitk_image)
 
         # Cleanup Python refs before leaving tempdir
         del input_path, stripped_path, mask_path
