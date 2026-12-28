@@ -36,7 +36,7 @@ MODEL_METADATA = {
 }
 
 
-def ensure_model(model_name, model_path):
+def ensure_model(model_name):
     """Download and verify an optional model before returning its local path."""
 
     if model_name not in MODEL_METADATA:
@@ -46,7 +46,12 @@ def ensure_model(model_name, model_path):
     url = metadata["url"]
     checksum = metadata["checksum"]
 
-    model_directory = os.path.dirname(model_path)
+    cache = slicer.mrmlScene.GetCacheManager()
+    root = cache.GetRemoteCacheDirectory() if cache else None
+    if not root or not os.path.isabs(root):
+        raise RuntimeError("Set a writable, absolute Slicer cache directory before downloading models.")
+    model_directory = os.path.join(root, "GliomaAI", "Models")
+    model_path = os.path.join(model_directory, url.rsplit("/", 1)[-1])
     os.makedirs(model_directory, exist_ok=True)
 
     model_already_exists = os.path.isfile(model_path)

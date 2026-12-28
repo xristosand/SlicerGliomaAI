@@ -41,14 +41,14 @@ After the extension is accepted into the Slicer Extensions Index:
 2. Select **View > Extensions Manager**.
 3. Search for **GliomaAI** and select **Install**.
 4. Restart 3D Slicer when prompted.
-5. Open **Informatics > GliomaAI** from the module selector.
+5. Open **Neuroimaging > GliomaAI** from the module selector.
 
 ### Manual installation for development
 
-1. Clone or download this repository.
+1. Install the **PyTorch** extension in Slicer's Extensions Manager, restart Slicer and clone or download this repository.
 2. In 3D Slicer, open **Edit > Application Settings > Modules**.
 3. Add the repository's `GliomaClassifier` directory to **Additional module paths**.
-4. Restart 3D Slicer and open **Informatics > GliomaAI**.
+4. Restart 3D Slicer and open **Neuroimaging > GliomaAI**.
 
 ## System requirements
 
@@ -62,7 +62,7 @@ After the extension is accepted into the Slicer Extensions Index:
 | Internet | Required during installation and the first use of dependencies or optional CNNs |
 | MRI inputs | 3D scalar T1-CE and/or FLAIR volumes loadable by 3D Slicer |
 
-TensorFlow and the NiPreps SynthStrip wrapper are installed into Slicer's Python environment when first required. The extension declares the Slicer `PyTorch` extension as a dependency and also checks that PyTorch can be imported before inference. A Slicer restart may be required after a first-time Python package installation.
+When a required package is missing, GliomaAI asks before installing TensorFlow 2.19.1 for GliomaAI-CNN or nipreps-synthstrip for skull stripping. Installation can update shared Python packages. Declining stops the operation. You can select a PyTorch model instead of GliomaAI-CNN or skip skull stripping for an already skull-stripped scan. The extension declares the Slicer `PyTorch` extension as a dependency and also checks that PyTorch can be imported before inference. A Slicer restart may be required after a first-time Python package installation.
 
 The deployment has been tested with TensorFlow 2.19.1 and PyTorch 2.12.1 on CPU. SimpleITK, SciPy, NumPy, VTK, and Qt functionality are supplied through 3D Slicer or installed dependencies.
 
@@ -109,12 +109,12 @@ Immediately before inference, each volume is centrally cropped or padded to `240
 | User-facing name | Framework | Distribution | XAI |
 | --- | --- | --- | --- |
 | GliomaAI-CNN | TensorFlow/Keras | Included with the extension | Yes |
-| ResNet-10 | PyTorch/TorchScript | Downloaded once from the project's GitHub release | Yes |
-| ResNet-50 | PyTorch/TorchScript | Downloaded once from the project's GitHub release | Yes |
-| DenseNet-121 | PyTorch/TorchScript | Downloaded once from the project's GitHub release | Yes |
+| ResNet-10 | PyTorch/TorchScript | Cached on demand from the project's GitHub release | Yes |
+| ResNet-50 | PyTorch/TorchScript | Cached on demand from the project's GitHub release | Yes |
+| DenseNet-121 | PyTorch/TorchScript | Cached on demand from the project's GitHub release | Yes |
 | Ensemble Mode | Mean of selected model probabilities | Uses the selected models | No |
 
-Downloaded model files are verified against their published SHA-256 checksums before use.
+GliomaAI-CNN and the SynthStrip weights ship in `Resources/Models`. Optional networks are stored under `GliomaAI/Models` in Slicer's remote cache directory. Each file is verified against its SHA-256 checksum before use. Clearing the cache requires a new download. To locate the cache, run `slicer.mrmlScene.GetCacheManager().GetRemoteCacheDirectory()` in the Slicer Python console.
 
 ## Outputs
 
@@ -140,6 +140,8 @@ MRI processing and inference occur locally inside 3D Slicer. GliomaAI does not t
 - Grad-CAM is a model-attention visualization and not a segmentation result.
 
 ## Publication and citation
+
+For the extension, its workflow and external evaluation, cite Andrianos et al. (2026), [GliomaAI: An Open-Source 3D Slicer Extension for Explainable Preoperative Classification of Low-Grade Versus High-Grade Gliomas from MRI](https://doi.org/10.3390/jimaging12110527), *Journal of Imaging*, 12(11), 527.
 
 The model development, preprocessing strategy, datasets, training procedure, and validation are described in:
 

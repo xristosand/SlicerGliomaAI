@@ -37,6 +37,14 @@ def ensure_tensorflow_installed():
                 f"Current Python version: {sys.version}"
             )
 
+        if not slicer.util.confirmYesNoDisplay(
+            "GliomaAI-CNN requires TensorFlow. Download and install tensorflow==2.19.1 "
+            "and its dependencies in Slicer's shared Python environment? "
+            "This may update other packages and require a restart.",
+            windowTitle="GliomaAI – Install TensorFlow",
+        ):
+            raise RuntimeError("TensorFlow installation cancelled. Select a PyTorch model to continue.")
+
         logging.info(
             "TensorFlow not found. Installing tensorflow==2.19.1..."
         )

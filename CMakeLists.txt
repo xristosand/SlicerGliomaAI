@@ -13,7 +13,7 @@ set(EXTENSION_CONTRIBUTORS
 )
 
 set(EXTENSION_DESCRIPTION
-  "3D Slicer extension for automated glioma grading from T1-CE and FLAIR MRI using deep learning models with integrated explainable AI visualization."
+  "GliomaAI helps researchers use brain MRI to estimate whether a glioma is low or high grade. It highlights regions that influenced the prediction."
 )
 
 set(EXTENSION_ICONURL "https://raw.githubusercontent.com/xristosand/SlicerGliomaAI/main/GliomaAI.png")

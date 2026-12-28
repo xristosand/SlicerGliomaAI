@@ -35,20 +35,15 @@ class GliomaClassifier(ScriptedLoadableModule):
 
     def __init__(self, parent):
         ScriptedLoadableModule.__init__(self, parent)
-        self.parent.title = _("GliomaAI")  # TODO: make this more human readable by adding spaces
-        # TODO: set categories (folders where the module shows up in the module selector)
-        self.parent.categories = [translate("qSlicerAbstractCoreModule", "Examples")]
-        self.parent.dependencies = []  # TODO: add here list of module names that this module requires
-        self.parent.contributors = ["Christos Andrianos (Department of Biomedical Engineering, University of West Attica)"]  # TODO: replace with "Firstname Lastname (Organization)"
-        # TODO: update with short description of the module and a link to online module documentation
-        # _() function marks text as translatable to other languages
+        self.parent.title = _("GliomaAI")
+        self.parent.categories = [translate("qSlicerAbstractCoreModule", "Neuroimaging")]
+        self.parent.dependencies = []
+        self.parent.contributors = ["Christos Andrianos (Department of Biomedical Engineering, University of West Attica)"]
         self.parent.helpText = _("""
-        GliomaAI provides automated MRI preprocessing, deep learning-based glioma classification, and Grad-CAM explainability.
-
-        For documentation and usage instructions, visit the <a href="https://github.com/xristosand/SlicerGliomaAI"> 
-        GliomaAI GitHub repository</a>.
+        Preprocess T1-CE or FLAIR brain MRI, estimate glioma grade and inspect Grad-CAM maps.
+        For research use only.
+        <a href="https://github.com/xristosand/SlicerGliomaAI#usage">Usage instructions</a>
         """)
-        # TODO: replace with organization, grant and thanks
         self.parent.acknowledgementText = _("""
 This file was originally developed by Christos Andrianos, Department of Biomedical Engineering, University of West Attica, Greece.""")
 
@@ -648,29 +643,20 @@ class GliomaClassifierWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             if self.ui.resnet10CheckBox.checked:
                 selected_models.append({
                     "name": "ResNet10",
-                    "path": model_manager.ensure_model(
-                        "ResNet10", 
-                        self.logic.resnet10ModelPath
-                    )
+                    "path": model_manager.ensure_model("ResNet10")
                 })
 
             if self.ui.resnet50CheckBox.checked:
 
                 selected_models.append({
                     "name": "ResNet50",
-                    "path": model_manager.ensure_model(
-                        "ResNet50",
-                        self.logic.resnet50ModelPath
-                    )
+                    "path": model_manager.ensure_model("ResNet50")
                 })
 
             if self.ui.densenetCheckBox.checked:
                 selected_models.append({
                     "name": "DenseNet121",
-                    "path": model_manager.ensure_model(
-                        "DenseNet121",
-                        self.logic.densenetModelPath
-                    )
+                    "path": model_manager.ensure_model("DenseNet121")
                 })
 
             all_probabilities = []
@@ -966,28 +952,6 @@ class GliomaClassifierLogic(ScriptedLoadableModuleLogic):
             "proposed_model_final.h5"
         )
 
-        self.resnet10ModelPath = os.path.join(
-            moduleDir,
-            "Resources",
-            "Models",
-            "resnet10_full_torchscript_ep25.pt"
-        )
-
-        self.resnet50ModelPath = os.path.join(
-            moduleDir,
-            "Resources",
-            "Models",
-            "resnet50_full_torchscript.pt"
-        )
-
-        self.densenetModelPath = os.path.join(
-            moduleDir,
-            "Resources",
-            "Models",
-            "densenet121_full_torchscript.pt"
-        )
-
-
     def getParameterNode(self):
         return GliomaClassifierParameterNode(super().getParameterNode())
 
@@ -1019,8 +983,7 @@ class GliomaClassifierLogic(ScriptedLoadableModuleLogic):
         startTime = time.time()
         logging.info("Processing started")
 
-        if applyRAS:
-            suffix = "_RAS"
+        suffix = "_RAS" if applyRAS else ""
             
         if applySkullStrip:
             suffix += "_Strip"
@@ -1031,7 +994,7 @@ class GliomaClassifierLogic(ScriptedLoadableModuleLogic):
         if applyNormalization:
             suffix += "_Norm"
 
-        outputName = inputVolume.GetName() + suffix
+        outputName = inputVolume.GetName() + (suffix or "_Processed")
 
         outputVolume = slicer.mrmlScene.AddNewNodeByClass(
             "vtkMRMLScalarVolumeNode",
@@ -1244,64 +1207,20 @@ class GliomaClassifierLogic(ScriptedLoadableModuleLogic):
 
 
 class GliomaClassifierTest(ScriptedLoadableModuleTest):
-    """
-    This is the test case for your scripted module.
-    Uses ScriptedLoadableModuleTest base class, available at:
-    https://github.com/Slicer/Slicer/blob/main/Base/Python/slicer/ScriptedLoadableModule.py
-    """
-
-    def setUp(self):
-        """Do whatever is needed to reset the state - typically a scene clear will be enough."""
-        slicer.mrmlScene.Clear()
+    """Exercise installed resources and preprocessing without external downloads."""
 
     def runTest(self):
-        """Run as few or as many tests as needed here."""
-        self.setUp()
-        self.test_GliomaClassifier1()
-
-    def test_GliomaClassifier1(self):
-        """Ideally you should have several levels of tests.  At the lowest level
-        tests should exercise the functionality of the logic with different inputs
-        (both valid and invalid).  At higher levels your tests should emulate the
-        way the user would interact with your code and confirm that it still works
-        the way you intended.
-        One of the most important features of the tests is that it should alert other
-        developers when their changes will have an impact on the behavior of your
-        module.  For example, if a developer removes a feature that you depend on,
-        your test should break so they know that the feature is needed.
-        """
-
-        self.delayDisplay("Starting the test")
-
-        # Get/create input data
-
-        import SampleData
-
-        registerSampleData()
-        inputVolume = SampleData.downloadSample("GliomaClassifier1")
-        self.delayDisplay("Loaded test data set")
-
-        inputScalarRange = inputVolume.GetImageData().GetScalarRange()
-        self.assertEqual(inputScalarRange[0], 0)
-        self.assertEqual(inputScalarRange[1], 695)
-
-        outputVolume = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLScalarVolumeNode")
-        threshold = 100
-
-        # Test the module logic
-
+        slicer.mrmlScene.Clear()
         logic = GliomaClassifierLogic()
+        for path in (logic.synthStripModelPath, logic.proposedModelPath):
+            self.assertTrue(os.path.isfile(path), path)
+            self.assertGreater(os.path.getsize(path), 0)
 
-        # Test algorithm with non-inverted threshold
-        logic.process(inputVolume, outputVolume, threshold, True)
-        outputScalarRange = outputVolume.GetImageData().GetScalarRange()
-        self.assertEqual(outputScalarRange[0], inputScalarRange[0])
-        self.assertEqual(outputScalarRange[1], threshold)
-
-        # Test algorithm with inverted threshold
-        logic.process(inputVolume, outputVolume, threshold, False)
-        outputScalarRange = outputVolume.GetImageData().GetScalarRange()
-        self.assertEqual(outputScalarRange[0], inputScalarRange[0])
-        self.assertEqual(outputScalarRange[1], inputScalarRange[1])
-
-        self.delayDisplay("Test passed")
+        volume = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLScalarVolumeNode", "Input")
+        data = np.arange(64, dtype=np.float32).reshape(4, 4, 4)
+        slicer.util.updateVolumeFromArray(volume, data)
+        output = logic.process(volume, applyRAS=False)
+        self.assertEqual(output.GetName(), "Input_Processed")
+        np.testing.assert_array_equal(slicer.util.arrayFromVolume(output), data)
+        oriented = logic.process(volume, applyRAS=True)
+        self.assertEqual(oriented.GetName(), "Input_RAS")

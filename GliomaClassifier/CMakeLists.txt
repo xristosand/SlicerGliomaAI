@@ -20,6 +20,8 @@ set(MODULE_PYTHON_SCRIPTS
 
 set(MODULE_PYTHON_RESOURCES
   Resources/Icons/${MODULE_NAME}.png
+  Resources/Models/proposed_model_final.h5
+  Resources/Models/synthstrip.1.pt
   Resources/UI/${MODULE_NAME}.ui
   )
 
@@ -30,13 +32,6 @@ slicerMacroBuildScriptedModule(
   RESOURCES ${MODULE_PYTHON_RESOURCES}
   WITH_GENERIC_TESTS
   )
-
-#-----------------------------------------------------------------------------
-# Install model files
-install(
-  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Models
-  DESTINATION ${Slicer_INSTALL_QTSCRIPTEDMODULES_LIB_DIR}/${MODULE_NAME}/Resources
-)
 
 #-----------------------------------------------------------------------------
 if(BUILD_TESTING)
