@@ -71,15 +71,17 @@ def ensure_tensorflow_installed():
 
 def ensure_torch_installed():
     """
-    Initialize PyTorch through the official 3D Slicer PyTorch extension.
-
-    The PyTorchUtils logic handles PyTorch installation when needed.
-    No direct pip installation of torch is performed by GliomaAI.
+    Initialize PyTorch through the official Slicer PyTorch extension.
+    Refresh Python's import cache when newly installed modules
+    are not immediately discoverable.
     """
     import logging
+    import importlib
+    import importlib.util
 
     try:
         import PyTorchUtils
+
     except ModuleNotFoundError as e:
         if e.name != "PyTorchUtils":
             raise
@@ -93,11 +95,42 @@ def ensure_torch_installed():
         ) from e
 
     try:
-        torch = PyTorchUtils.PyTorchUtilsLogic().torch
+        logic = PyTorchUtils.PyTorchUtilsLogic()
+
+        retry_modules = {
+            "light_the_torch",
+            "torch",
+            "torchvision",
+        }
+
+        retried = set()
+
+        while True:
+            try:
+                torch = logic.torch
+                break
+
+            except ModuleNotFoundError as e:
+                if e.name not in retry_modules or e.name in retried:
+                    raise
+
+                importlib.invalidate_caches()
+
+                # Retry only if the missing module is now discoverable.
+                if importlib.util.find_spec(e.name) is None:
+                    raise
+
+                retried.add(e.name)
+
+                logging.info(
+                    "Newly installed module %s detected. "
+                    "Retrying PyTorch initialization.",
+                    e.name,
+                )
 
         logging.info(
             "PyTorch initialized through Slicer PyTorchUtils: %s",
-            torch.__version__
+            torch.__version__,
         )
 
         return torch
@@ -109,9 +142,9 @@ def ensure_torch_installed():
 
         raise RuntimeError(
             "Unable to initialize PyTorch through the Slicer "
-            "PyTorch extension. Please check the Slicer application log."
+            "PyTorch extension. Please check the application log "
+            "and restart Slicer if necessary."
         ) from e
-
 
 
 def _prepare_modalities(t1c_array, flair_array):
@@ -180,7 +213,11 @@ def _to_binary_probabilities(output_array):
 
 def _predict_with_tensorflow(t1c_array, flair_array, model_path):
     tf = ensure_tensorflow_installed()
-    model = tf.keras.models.load_model(model_path)
+
+    model = tf.keras.models.load_model(
+        model_path,
+        compile=False
+    )
 
     expected_channels = _infer_expected_channels_tf(model)
 

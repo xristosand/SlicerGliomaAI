@@ -225,6 +225,12 @@ class GliomaClassifierWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             "toggled(bool)", self.onEnsembleModeChanged)
 
         # Enforce initial model-selection state based on ensemble checkbox value.
+        # Enable 3D rendering only when XAI is selected.
+        self.ui.provideXAIcheckBox.connect(
+            "toggled(bool)", self.onGenerateXAIChanged
+        )
+
+        # Enforce initial model-selection state.
         self.onEnsembleModeChanged(self.ui.ensembleCheckBox.checked)
         
 
@@ -552,7 +558,7 @@ class GliomaClassifierWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
     def onEnsembleModeChanged(self, checked):
-        # If ensemble mode is disabled, keep only one selected model
+        # If ensemble mode is disabled, keep only one selected model.
         if not checked:
             selected = [cb for cb in self.modelCheckBoxes() if cb.checked]
 
@@ -565,15 +571,22 @@ class GliomaClassifierWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             for cb in self.modelCheckBoxes():
                 cb.checked = (cb == first)
 
-        if hasattr(self.ui, "provideXAIcheckBox"):
-            self.ui.provideXAIcheckBox.enabled = not checked
-            if checked:
-                self.ui.provideXAIcheckBox.checked = False
+        # XAI is available only for individual models.
+        self.ui.provideXAIcheckBox.enabled = not checked
 
-        if hasattr(self.ui, "renderXAIin3DcheckBox"):
-            self.ui.renderXAIin3DcheckBox.enabled = not checked
-            if checked:
-                self.ui.renderXAIin3DcheckBox.checked = False
+        if checked:
+            self.ui.provideXAIcheckBox.checked = False
+
+        self.onGenerateXAIChanged(self.ui.provideXAIcheckBox.checked)
+
+    def onGenerateXAIChanged(self, checked):
+        # 3D rendering requires a Grad-CAM heatmap.
+        enable3D = checked and not self.ui.ensembleCheckBox.checked
+
+        self.ui.renderXAIin3DcheckBox.enabled = enable3D
+
+        if not enable3D:
+            self.ui.renderXAIin3DcheckBox.checked = False
 
     def onApplyButton(self) -> None:
         """Run processing for all volumes in the input list when "Apply" button is clicked."""

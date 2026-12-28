@@ -192,15 +192,27 @@ def make_gradcam_heatmap_3d(img_array, model, last_conv_layer_name, pred_index=N
             f"Layer '{last_conv_layer_name}' not found in model. Available layers: {available_layers}"
         ) from exc
 
-    grad_model = tf.keras.models.Model([model.inputs], [target_layer.output, model.output])
+    # Ensure a single classification output tensor.
+    if len(model.outputs) != 1:
+        raise ValueError("Expected a single classification output.")
+
+    grad_model = tf.keras.models.Model(
+        inputs=model.inputs,
+        outputs=[target_layer.output, model.outputs[0]]
+    )
 
     with tf.GradientTape() as tape:
-        last_conv_layer_output, preds = grad_model(img_array, training=False)
+        last_conv_layer_output, preds = grad_model(
+            img_array, training=False
+        )
+
         if pred_index is None:
             pred_index = tf.argmax(preds[0])
+
         class_channel = preds[:, pred_index]
 
     grads = tape.gradient(class_channel, last_conv_layer_output)
+
     pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2, 3))
 
     last_conv_layer_output = last_conv_layer_output[0]
@@ -209,10 +221,13 @@ def make_gradcam_heatmap_3d(img_array, model, last_conv_layer_name, pred_index=N
     heatmap = tf.maximum(heatmap, 0)
 
     max_val = tf.math.reduce_max(heatmap)
-    heatmap = tf.where(max_val > 0, heatmap / max_val, tf.zeros_like(heatmap))
+    heatmap = tf.where(
+        max_val > 0,
+        heatmap / max_val,
+        tf.zeros_like(heatmap)
+    )
 
     return heatmap.numpy()
-
 
 def _get_pytorch_target_layer(model, target_layer_name):
     named_modules = dict(model.named_modules())
@@ -337,8 +352,17 @@ def generate_xai_heatmap(
     framework = _infer_framework_from_model(model)
 
     if framework == "tensorflow":
-        input_data = _build_tensorflow_model_input(t1c_array, flair_array, model)
+        input_data = _build_tensorflow_model_input(
+            t1c_array, flair_array, model
+        )
+
         prediction = model.predict(input_data, verbose=0)
+
+        # Handle single-output models returning a list or tuple.
+        if isinstance(prediction, (list, tuple)):
+            if len(prediction) != 1:
+                raise ValueError("Expected a single prediction output.")
+            prediction = prediction[0]
 
         if pred_index is None:
             pred_index = int(np.argmax(prediction[0]))
