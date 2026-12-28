@@ -62,7 +62,7 @@ After the extension is accepted into the Slicer Extensions Index:
 | Internet | Required during installation and the first use of dependencies or optional CNNs |
 | MRI inputs | 3D scalar T1-CE and/or FLAIR volumes loadable by 3D Slicer |
 
-When a required package is missing, GliomaAI asks before installing TensorFlow 2.19.1 for GliomaAI-CNN or nipreps-synthstrip for skull stripping. Installation can update shared Python packages. Declining stops the operation. You can select a PyTorch model instead of GliomaAI-CNN or skip skull stripping for an already skull-stripped scan. The extension declares the Slicer `PyTorch` extension as a dependency and also checks that PyTorch can be imported before inference. A Slicer restart may be required after a first-time Python package installation.
+GliomaAI asks before installing TensorFlow 2.19.1 for GliomaAI-CNN. Declining stops classification and leaves PyTorch models available as an alternative. Selecting skull stripping and clicking **Apply** automatically installs `nipreps-synthstrip` if missing. Package installation can update shared Python dependencies. The extension declares the Slicer `PyTorch` extension as a dependency and also checks that PyTorch can be imported before inference. A Slicer restart may be required after a first-time Python package installation.
 
 The deployment has been tested with TensorFlow 2.19.1 and PyTorch 2.12.1 on CPU. SimpleITK, SciPy, NumPy, VTK, and Qt functionality are supplied through 3D Slicer or installed dependencies.
 

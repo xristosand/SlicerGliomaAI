@@ -15,12 +15,6 @@ def ensure_synthstrip_installed():
     except ModuleNotFoundError as error:
         if error.name not in ("nipreps", "nipreps.synthstrip", "nipreps.synthstrip.cli"):
             raise
-        if not slicer.util.confirmYesNoDisplay(
-            "Skull stripping requires nipreps-synthstrip. Download and install it "
-            "and its dependencies in Slicer's shared Python environment?",
-            windowTitle="GliomaAI – Install SynthStrip",
-        ):
-            raise RuntimeError("SynthStrip installation cancelled. Disable skull stripping to continue.")
         from PreProcessing.apply_classification import ensure_torch_installed
         ensure_torch_installed()
         slicer.util.pip_install("nipreps-synthstrip")
